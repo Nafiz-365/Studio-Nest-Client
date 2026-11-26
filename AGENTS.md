@@ -10,14 +10,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Stack
 
-Next.js 16.4.3 (App Router) · React 19.3 · TypeScript strict · Tailwind v4 (CSS-first — no config file) · shadcn style `base-nova` (Base UI, not Radix) · better-auth + MongoDB · framer-motion / swiper / jspdf
+Next.js 16.4.3 (App Router) · React 19.3 with React Compiler on (`reactCompiler: true`) · TypeScript strict · Tailwind v4 (CSS-first — no config file) · shadcn style `base-nova` (Base UI — there is **no Radix** in the lockfile) · better-auth + MongoDB · framer-motion / swiper / jspdf
 
 ## Commands
 
 - `npm run dev` — dev server (Turbopack)
-- `npx tsc --noEmit` — fastest verification signal; run this first
-- `npm run lint` — ESLint (flat config, passes clean)
-- `npm run build` — passes
+- `npx tsc --noEmit` — fastest verification signal; run this first (passes clean)
+- `npm run lint` — ESLint flat config, passes clean
+- `npm run build` — production build
 - No test suite, no CI, no formatter config
 
 ## Architecture
@@ -25,31 +25,42 @@ Next.js 16.4.3 (App Router) · React 19.3 · TypeScript strict · Tailwind v4 (C
 - `src/app/**/page.tsx` are thin wrappers; real UI lives in `src/views/*` — **every view is `"use client"`**, the app is effectively a SPA.
 - `src/lib/AppContext.tsx` is the single state store (`useApp()`):
     - Auth comes from better-auth: `authClient.useSession()` → `user`, `isAuthPending`
-    - Studios/bookings/wishlist/theme persist to localStorage under `studionest.*` keys, hydrate-gated via `isHydrated`
+    - Studios/bookings/wishlist/theme persist to localStorage under `studionest.*.v1` keys, hydrate-gated via `isHydrated`
 - `src/app/providers.tsx` = AppProvider + Header/Footer/Toaster shell (global on every page).
+- Studio data and account actions hit a **companion Express API** (separate repo, default `http://localhost:8000`). localStorage/seed data is a fallback, not a substitute — don't move server writes into the client store.
 - Auth wiring — all three pieces are load-bearing:
     - `src/lib/auth.ts` (server: betterAuth + mongo adapter + jwt plugin)
     - `src/app/api/auth/[...all]/route.ts` (Next route handler — don't delete or move)
     - `src/lib/auth-client.ts` (browser client)
 - **Two fetch failure modes**: `src/lib/server-api.ts` (server helpers) **throws** on failure; `AppContext` client fetches use `.catch(() => {})` and fall back to localStorage/seed data. Match the semantics of the layer you're in.
-- Protected pages: wrap in `<ProtectedRoute>` inside `<Suspense>` (see `app/dashboard/page.tsx`) — `useSearchParams` requires Suspense.
+- Authenticated browser calls to the Express API go through `/api/backend/[...path]`, which verifies the better-auth session and forwards with a server-side JWT. **That route has a hardcoded allowlist (`isAllowedRoute`)** — a new client-side API call 404s until its path + method is added there.
 
-## Env vars (no `.env*` files are committed — they're gitignored)
+## Protecting a page — two layers, both required
 
-| Variable                                    | Required? | Notes                                                                                           |
-| ------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`                               | **Yes**   | better-auth crashes at startup without it (`as string` cast, no validation)                     |
-| `NEXT_PUBLIC_APP_URL`                       | No        | auth client origin, defaults to `http://localhost:3000`                                         |
-| `NEXT_PUBLIC_API_BASE_URL`                  | No        | Express backend at `:8000`; **optional** — app falls back to seed/localStorage when unreachable |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | No        | enables Google sign-in                                                                          |
-| `NEXT_PUBLIC_IMGBB_API_KEY`                 | No        | image uploads in `StudioForm`                                                                   |
+- `src/proxy.ts` (Next 16's middleware — the `middleware.ts` file was renamed) redirects cookie-less requests to `/login` for every route in its `config.matcher`. Add new protected routes there.
+- The page wraps its view in `<ProtectedRoute>` inside `<Suspense>` (see `src/app/dashboard/page.tsx`) — client-side guard that waits for hydration/session, and `useSearchParams` requires Suspense.
+
+## Env vars
+
+`.env.example` is committed (every other `.env*` file is gitignored). Copy it to `.env.local` — in PowerShell: `Copy-Item .env.example .env.local`.
+
+| Variable                                    | Required?      | Notes                                                                                         |
+| ------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`                               | **Yes**        | `src/lib/auth.ts` casts it `as string` with no validation — crashes at startup without it     |
+| `BETTER_AUTH_SECRET`                        | **Yes (prod)** | better-auth throws in production on the default secret; dev falls back to an insecure default |
+| `BETTER_AUTH_URL`                           | Recommended    | canonical frontend origin used by Better Auth                                                 |
+| `NEXT_PUBLIC_APP_URL`                       | No             | auth client origin, defaults to `http://localhost:3000`                                       |
+| `NEXT_PUBLIC_API_BASE_URL`                  | No             | Express API origin for server-side fetches; defaults to `http://localhost:8000`               |
+| `API_BASE_URL`                              | No             | server-only origin for the `/api/backend` proxy; falls back to `NEXT_PUBLIC_API_BASE_URL`     |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | No             | enables Google sign-in (both must be set)                                                     |
+| `NEXT_PUBLIC_IMGBB_API_KEY`                 | No             | image uploads in `StudioForm`; without it, small images become data URLs                      |
 
 ## Gotchas
 
 - Path alias: `@/*` → `src/*` (tsconfig.json).
 - Custom tokens: `globals.css` maps `--color-bg/-surface/-text/-line` to standard shadcn vars, and defines `.container-shell`, `.nav-link`, `.nav-link-active`, `.section-space`, `.icon-button`. Use them; don't redefine.
 - shadcn components here are Base UI-based — no Radix `asChild` prop; use Base UI's `render` prop instead.
-- The agent-rules block at the top is rewritten by `next dev` — commit it with your changes instead of stripping it.
+- The `nextjs-agent-rules` and `nextjs-agent-feedback` blocks in this file are rewritten/restored by `next dev` — commit `AGENTS.md` with your changes instead of stripping them.
 
 <!-- BEGIN:nextjs-agent-feedback -->
 

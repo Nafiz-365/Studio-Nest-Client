@@ -1,151 +1,181 @@
-# StudioNest Client
+# StudioNest Frontend
 
-StudioNest is a responsive marketplace for discovering, booking, and hosting
-creative workspaces, including photo studios, film stages, podcast rooms, music
-suites, and workshops.
+<div align="center">
 
-**Live demo:** [studio-nest-client.vercel.app](https://studio-nest-client.vercel.app/)
+![Next.js](https://img.shields.io/badge/Next.js-16.4-black?logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19.3-149ECA?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?logo=tailwindcss)
 
-## What you can do
+**A responsive marketplace for discovering and booking creative production spaces.**
 
-- Search and browse studios by category, location, budget, capacity, and listing
-  details; sort by featured status, newest, rating, or price.
-- View studio galleries, rates, amenities, host information, rules, and reviews.
-- Create an account with email and password, or use Google sign-in when OAuth is
-  configured.
-- Request a booking, review the rate, service fee, and deposit, and manage
-  pending bookings. Hosts can review and respond to booking requests.
-- Create, edit, and manage studio listings, save studios to a wishlist, and
-  download booking invoices as PDFs.
-- Switch between light and dark themes; layouts adapt to mobile and desktop.
+[Live Application](https://studio-nest-client.vercel.app/) · [Backend Repository](https://github.com/Nafiz-365/Studio-Nest-Server)
 
-Booking requests and invoices do not process payments.
+</div>
+
+## Overview
+
+StudioNest connects creatives with photo studios, film stages, podcast lounges,
+music suites, and workshops. Guests can explore listings, request reservations,
+download invoices, and save favorites. Hosts can publish listings and manage
+incoming booking requests.
+
+StudioNest is an application-style Next.js interface with server-rendered route
+data, Better Auth sessions, and authenticated proxy calls to the companion
+Express API. It does not process real payments.
+
+## Highlights
+
+- Search, filter, and sort studios by category, location, capacity, and budget
+- Explore studio galleries, amenities, rates, host details, rules, and reviews
+- Register or sign in with email/password or configured Google OAuth
+- Request bookings and prevent unavailable time slots
+- Review booking costs, fees, deposits, and generated PDF invoices
+- Create and manage studio listings
+- Accept or decline requests from the host dashboard
+- Save studios to a wishlist and switch between light and dark themes
+- Protect account routes at both the middleware and page layers
 
 ## Technology
 
-- Next.js 16 App Router, React 19, and TypeScript
-- Tailwind CSS 4 and Base UI-based components
-- Better Auth with MongoDB and the JWT plugin
-- Express API in the companion StudioNest server
-- Swiper, Framer Motion, Lucide React, Sonner, and jsPDF
+| Area                      | Technology                                    |
+| ------------------------- | --------------------------------------------- |
+| Framework                 | Next.js 16.4 App Router                       |
+| UI                        | React 19.3, Tailwind CSS 4, Base UI           |
+| Language                  | TypeScript 5                                  |
+| Authentication            | Better Auth with MongoDB and JWT plugin       |
+| State                     | React Context with `localStorage` persistence |
+| Media and animation       | Swiper, Framer Motion, Lucide React           |
+| Notifications and reports | Sonner and jsPDF                              |
 
-## Application routes
-
-| Route                               | Purpose                            |
-| ----------------------------------- | ---------------------------------- |
-| `/`                                 | Home page and featured studios     |
-| `/studios`                          | Searchable studio directory        |
-| `/studios/[id]`                     | Studio details and booking request |
-| `/about`, `/how-it-works`, `/terms` | Informational pages                |
-| `/login`, `/register`               | Authentication                     |
-| `/dashboard`                        | Account overview                   |
-| `/add-studio`, `/studios/edit/[id]` | Create or edit a listing           |
-| `/my-listings`                      | Manage hosted studios              |
-| `/my-bookings`                      | Manage booking requests            |
-| `/host-bookings`                    | Review incoming requests           |
-| `/wishlist`                         | Saved studios                      |
-| `/profile`                          | Profile settings                   |
-
-Account and listing-management routes require a signed-in user.
-
-## Project structure
+## Application Architecture
 
 ```text
 src/
-├── app/          App Router pages, API handlers, and loading/error boundaries
-├── components/   Shared layout, forms, cards, dialogs, and UI primitives
-├── data/         Categories, sample studios, and seed booking data
-├── lib/          App state, auth clients/configuration, API helpers, invoices
-├── views/        Feature page UI used by the route wrappers
-└── types.ts      Shared domain types
+├── app/          App Router pages and API routes
+│   └── api/      Better Auth and authenticated backend proxy routes
+├── components/   Shared layout and reusable UI
+├── data/         Categories and fallback seed data
+├── lib/         Auth, application state, API helpers, and utilities
+├── views/        Feature-level client UI
+├── proxy.ts      Route protection for signed-out users
+└── types.ts      Shared TypeScript domain models
 ```
 
-The global `AppProvider` manages the authenticated user, theme, studios,
-bookings, and wishlist. Theme and client-side app data are persisted in
-`localStorage`; authentication is handled by Better Auth. Studio data for the
-home, directory, and detail pages is fetched from the Express API.
+The `AppProvider` in `src/lib/AppContext.tsx` owns theme, user state, studios,
+bookings, host requests, and wishlist state. It hydrates browser persistence
+from `studionest.*.v1` keys and gracefully falls back to seed data when the API
+is unavailable.
 
-Authenticated browser API requests go through the same-origin
-`/api/backend/*` route. That route checks the Better Auth session and forwards
-the request to the API with a server-side JWT, rather than exposing the JWT to
-the browser.
+Public studio pages fetch from the Express server through
+`src/lib/server-api.ts`. Sensitive browser actions use the same-origin
+`/api/backend/*` proxy, which verifies the Better Auth session and adds a
+server-side JWT before forwarding the request to Express.
 
-## Local development
+## Application Routes
+
+| Route                               | Description                              |
+| ----------------------------------- | ---------------------------------------- |
+| `/`                                 | Featured studios and home experience     |
+| `/studios`                          | Studio directory with search and filters |
+| `/studios/[id]`                     | Studio details and reservation flow      |
+| `/studios/edit/[id]`                | Protected listing editor                 |
+| `/add-studio`                       | Protected listing creation               |
+| `/dashboard`                        | Authenticated account overview           |
+| `/my-listings`                      | Host studio management                   |
+| `/host-bookings`                    | Incoming booking requests                |
+| `/my-bookings`                      | User reservations and invoice actions    |
+| `/wishlist`                         | Saved studio listings                    |
+| `/profile`                          | Account profile                          |
+| `/login`, `/register`               | Authentication                           |
+| `/about`, `/how-it-works`, `/terms` | Informational pages                      |
+
+## Getting Started
 
 ### Prerequisites
 
-- Node.js and npm
-- MongoDB, for Better Auth
-- The companion StudioNest Express API, for studio data and account actions
+- Node.js 20 or newer
+- npm
+- MongoDB for Better Auth
+- [StudioNest backend](https://github.com/Nafiz-365/Studio-Nest-Server) running locally
 
-### Configure and run
+### Installation
 
-1. Install frontend dependencies and copy the environment template:
+From a PowerShell terminal:
 
-    ```bash
-    npm install
-    cp .env.example .env.local
-    ```
-
-    In PowerShell, `Copy-Item .env.example .env.local` is equivalent to the
-    `cp` command.
-
-2. Edit `.env.local` and provide at least `MONGODB_URI` and
-   `BETTER_AUTH_SECRET`. Set the API URL to the running Express server (the
-   default is `http://localhost:8000`).
-
-3. Start the frontend:
-
-    ```bash
-    npm run dev
-    ```
-
-4. Open [http://localhost:3000](http://localhost:3000).
-
-Start the companion API separately and make sure it listens at the configured
-API URL. The home, directory, and studio detail pages fetch data on the server
-and require that API to be reachable. The client also initializes sample data
-and persists selected state locally, but this is not a substitute for the API
-for authentication, booking, wishlist, or listing actions.
-
-### Environment variables
-
-| Variable                    | Required    | Description                                                                                                             |
-| --------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`               | Yes         | MongoDB connection string used by Better Auth.                                                                          |
-| `BETTER_AUTH_SECRET`        | Yes         | Long, random secret used by Better Auth.                                                                                |
-| `BETTER_AUTH_URL`           | Recommended | Canonical frontend origin used by Better Auth, such as `http://localhost:3000`.                                         |
-| `NEXT_PUBLIC_APP_URL`       | No          | Browser auth client origin; defaults to `http://localhost:3000`.                                                        |
-| `NEXT_PUBLIC_API_BASE_URL`  | No          | Express API origin used by studio data requests; defaults to `http://localhost:8000`.                                   |
-| `API_BASE_URL`              | No          | Server-only API origin for the authenticated proxy; defaults to `NEXT_PUBLIC_API_BASE_URL` or `http://localhost:8000`.  |
-| `NEXT_PUBLIC_IMGBB_API_KEY` | No          | Enables direct ImgBB uploads in the studio listing form. Without it, small supported images can be stored as data URLs. |
-| `GOOGLE_CLIENT_ID`          | No          | Google OAuth client ID; configure with the secret to enable Google sign-in.                                             |
-| `GOOGLE_CLIENT_SECRET`      | No          | Google OAuth client secret.                                                                                             |
-
-Set both API URL variables when server-side page requests and the authenticated
-proxy need different API origins. Variables prefixed with `NEXT_PUBLIC_` are
-available to browser code; do not put server secrets in them. Environment files
-are ignored by Git except for `.env.example`.
-
-## Available commands
-
-```bash
-npm run dev       # Start the Next.js development server
-npx tsc --noEmit  # Check TypeScript types
-npm run lint      # Run ESLint
-npm run build     # Create a production build
-npm run start     # Serve the production build
+```powershell
+cd C:\Users\hp\Desktop\Studio-Nest-Client
+npm install
+Copy-Item .env.example .env.local
 ```
 
-There is currently no test script in `package.json`.
+Configure `.env.local`:
 
-## Security and deployment notes
+```dotenv
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_IMGBB_API_KEY=
 
-- Keep MongoDB credentials, Better Auth secrets, and OAuth secrets out of source
-  control. Use your hosting provider's environment-variable settings in
-  production.
-- Configure `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` to match the deployed
-  frontend origin, and configure both API origins for the deployed API.
-- Google sign-in is available only when both Google OAuth credentials are set
-  and the provider is configured for the deployed application.
-- Treat the ImgBB key as a browser-visible upload key, not as a server secret.
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+BETTER_AUTH_URL=http://localhost:3000
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/?retryWrites=true&w=majority
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+```
+
+Start the backend first, then start the frontend:
+
+```powershell
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Environment Variables
+
+| Variable                    |  Required   | Description                                                          |
+| --------------------------- | :---------: | -------------------------------------------------------------------- |
+| `MONGODB_URI`               |     Yes     | MongoDB connection used by Better Auth                               |
+| `BETTER_AUTH_SECRET`        |     Yes     | Production signing secret; use a long random value                   |
+| `BETTER_AUTH_URL`           | Recommended | Canonical frontend origin used by Better Auth                        |
+| `NEXT_PUBLIC_APP_URL`       | Recommended | Browser auth and application origin                                  |
+| `NEXT_PUBLIC_API_BASE_URL`  | Recommended | Express API origin; defaults to `http://localhost:8000`              |
+| `API_BASE_URL`              |     No      | Server-only proxy API origin; defaults to `NEXT_PUBLIC_API_BASE_URL` |
+| `NEXT_PUBLIC_IMGBB_API_KEY` |     No      | Enables direct ImgBB image uploads                                   |
+| `GOOGLE_CLIENT_ID`          |     No      | Google OAuth client ID                                               |
+| `GOOGLE_CLIENT_SECRET`      |     No      | Google OAuth client secret                                           |
+
+Set both Google variables and register the deployed callback origin to enable
+Google sign-in. `NEXT_PUBLIC_*` variables are browser-visible and must not
+contain private secrets.
+
+## Available Commands
+
+```powershell
+npm run dev       # Start the Next.js development server
+npx tsc --noEmit  # Verify TypeScript types
+npm run lint      # Run ESLint
+npm run build     # Create a production build
+npm run start     # Serve a completed production build
+```
+
+This repository does not currently define an automated test script.
+
+## Security and Deployment
+
+- The same-origin backend proxy validates sessions and obtains a Better Auth JWT
+- Protected routes also have client-side guards in `ProtectedRoute`
+- Keep MongoDB, Better Auth, Google OAuth, and production API secrets outside Git
+- Set `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the deployed frontend origin
+- Set `NEXT_PUBLIC_API_BASE_URL` and `API_BASE_URL` to the deployed Express origin
+- The public `NEXT_PUBLIC_IMGBB_API_KEY` is suitable for browser uploads only
+- Configure CORS and OAuth callback origins explicitly in production
+
+## Related Repository
+
+- Backend: [StudioNest Server](https://github.com/Nafiz-365/Studio-Nest-Server)
+
+## License
+
+This project is private unless a license is explicitly added by the repository
+owner.
